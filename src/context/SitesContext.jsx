@@ -272,6 +272,7 @@ export function SitesProvider({ children }) {
   const [enquiries, setEnquiries] = useState(() => loadJSON(ENQUIRIES_STORAGE_KEY, []));
   const mutatingRef = useRef(false);
   const lastUpdatedAtRef = useRef(0);
+  const hasApiServerRef = useRef(true);
 
   const persistAll = (nextSites, nextEnquiries) => {
     if (nextSites !== undefined) {
@@ -312,12 +313,17 @@ export function SitesProvider({ children }) {
     if (nextSites !== undefined) body.sites = nextSites;
     if (nextEnquiries !== undefined) body.enquiries = nextEnquiries;
 
+    if (!hasApiServerRef.current) return;
+
     fetch(STORE_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => {
+        const ct = res.headers.get('content-type') || '';
+        return res.ok && ct.includes('application/json') ? res.json() : null;
+      })
       .then((data) => {
         if (data?.updatedAt) {
           lastUpdatedAtRef.current = data.updatedAt;
@@ -330,10 +336,13 @@ export function SitesProvider({ children }) {
 
   useEffect(() => {
     const syncFromServerAndStorage = async () => {
-      if (mutatingRef.current) return;
+      if (mutatingRef.current || !hasApiServerRef.current) return;
       try {
         const res = await fetch(STORE_API_URL, { cache: 'no-store' });
-        if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) {
+          hasApiServerRef.current = false;
+        } else {
           const data = await res.json();
           if (mutatingRef.current) return;
 

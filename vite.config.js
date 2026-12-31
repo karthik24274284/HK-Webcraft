@@ -82,6 +82,7 @@ function studioStorePlugin() {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [react(), studioStorePlugin()],
   server: {
     watch: {
