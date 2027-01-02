@@ -1,0 +1,244 @@
+{
+  "sites": [
+    {
+      "id": "ember-and-salt",
+      "num": "01",
+      "category": "01 / RESTAURANT",
+      "demoLabel": "01 / RESTAURANT DEMO",
+      "name": "TableBook",
+      "domain": "tablebook-etxq.onrender.com",
+      "cardDescription": "Seasonal menu, food gallery and table booking.",
+      "previewLines": [
+        "TableBook",
+        "Built to grow."
+      ],
+      "previewBg": "#34261e",
+      "previewText": "#fae4c4",
+      "previewImg": "./uploads/tablebook.jpg",
+      "theme": {
+        "bg": "#231813",
+        "surface": "#36251c",
+        "text": "#fff3dd",
+        "muted": "#d4bb9d",
+        "accent": "#f1b57f",
+        "accentText": "#26180f",
+        "headingFont": "'Playfair Display', Georgia, serif",
+        "headingTracking": "-2.5px",
+        "brandTracking": "-0.5px",
+        "brandSize": "27px",
+        "heroTitleSize": "68px",
+        "btnRadius": "3px",
+        "cardRadius": "7px",
+        "heroImageRadius": "6px",
+        "heroImageHeight": "442px",
+        "heroCopyWidth": "492px",
+        "heroGap": "43px"
+      },
+      "nav": {
+        "collectionLabel": "Menu",
+        "utilityLabel": "Food gallery",
+        "utilityAction": "scroll-gallery"
+      },
+      "hero": {
+        "eyebrow": "HYDERABAD  /  WOOD-FIRED KITCHEN",
+        "titleLines": [
+          "TableBook",
+          "Built to grow."
+        ],
+        "description": "Seasonal plates, an open flame, and a table worth gathering around.",
+        "primaryCta": "Book a table",
+        "primaryAction": "open-booking",
+        "secondaryCta": "Explore the menu",
+        "secondaryAction": "scroll-collection",
+        "image": "./uploads/tablebook.jpg",
+        "imageAlt": "Wood-fired plated steak and charred heirloom carrots"
+      },
+      "collection": {
+        "heading": "From the fire",
+        "subheading": "Seasonal menu · In the kitchen",
+        "type": "menu",
+        "items": [
+          {
+            "id": "charred-paneer",
+            "eyebrow": "01  /  MENU",
+            "title": "Charred paneer",
+            "description": "Smoked tomato, coriander and crisp millet.",
+            "price": "₹485",
+            "fullDescription": "Smoked tomato, coriander and crisp millet.",
+            "qtyMeta": "Qty 1 · Charred paneer",
+            "subtitle": "Charred paneer / ₹485 · 45 min"
+          },
+          {
+            "id": "ember-chicken",
+            "eyebrow": "02  /  MENU",
+            "title": "Ember chicken",
+            "description": "Tamarind glaze, greens and coal-roasted lime.",
+            "price": "₹625",
+            "fullDescription": "Tamarind glaze, greens and coal-roasted lime.",
+            "qtyMeta": "Qty 1 · Ember chicken",
+            "subtitle": "Ember chicken / ₹625 · 45 min"
+          },
+          {
+            "id": "fire-roasted-carrots",
+            "eyebrow": "03  /  MENU",
+            "title": "Fire-roasted carrots",
+            "description": "Whipped labneh, herb oil and toasted seeds.",
+            "price": "₹395",
+            "fullDescription": "Whipped labneh, herb oil and toasted seeds.",
+            "qtyMeta": "Qty 1 · Fire-roasted carrots",
+            "subtitle": "Fire-roasted carrots / ₹395 · 45 min"
+          }
+        ]
+      },
+      "gallery": {
+        "title": "Food gallery",
+        "photos": [
+          {
+            "src": "/src/assets/ember-salt-hero.png",
+            "alt": "Signature wood-fired plate"
+          },
+          {
+            "src": "/src/assets/charred-paneer.png",
+            "alt": "Charred paneer with smoked tomato"
+          },
+          {
+            "src": "/src/assets/coal-roasted-carrots.png",
+            "alt": "Coal-roasted carrots with whipped labneh"
+          }
+        ]
+      },
+      "bookingModal": {
+        "eyebrow": "EMBER & SALT / TABLE BOOKING",
+        "confirmEyebrow": "EMBER & SALT / DEMO PREVIEW",
+        "title": "Book a table",
+        "subtitle": "Table for 2  /  Dinner reservation",
+        "prompt": "Choose a sample time to preview confirmation.",
+        "slots": [
+          "Fri · 7:00 PM",
+          "Sat · 8:30 PM"
+        ],
+        "confirmTitle": "Reservation preview"
+      },
+      "footerLabel": "TableBook  /  CONCEPT WEBSITE",
+      "categoryShort": "RESTAURANT",
+      "liveUrl": "https://tablebook-etxq.onrender.com"
+    },
+    {
+      "id": "forma-supply",
+      "num": "02",
+      "category": "02 / EDUCATION",
+      "demoLabel": "02 / EDUCATION DEMO",
+      "name": "ConnectMitraa",
+      "domain": "connectmitraa-student.vercel.app",
+      "cardDescription": "Connect throw this with students and teachers",
+      "previewLines": [
+        "ConnectMitraa",
+        "Built to grow."
+      ],
+      "previewBg": "#e1d7c8",
+      "previewText": "#292821",
+      "previewImg": "./uploads/connectmitraa.jpg",
+      "theme": {
+        "bg": "#f1ede4",
+        "surface": "#e4dbcd",
+        "text": "#27251f",
+        "muted": "#5d574c",
+        "accent": "#343b2e",
+        "accentText": "#ffffff",
+        "headingFont": "'Inter', sans-serif",
+        "headingTracking": "-3.7px",
+        "brandTracking": "-0.5px",
+        "brandSize": "24px",
+        "heroTitleSize": "68px",
+        "btnRadius": "7px",
+        "cardRadius": "7px",
+        "heroImageRadius": "6px",
+        "heroImageHeight": "442px",
+        "heroCopyWidth": "470px",
+        "heroGap": "43px"
+      },
+      "nav": {
+        "collectionLabel": "Collection",
+        "utilityLabel": "Shopping bag",
+        "utilityAction": "open-bag"
+      },
+      "hero": {
+        "eyebrow": "EDITION 01  /  NEW SEASON",
+        "titleLines": [
+          "ConnectMitraa",
+          "Built to grow."
+        ],
+        "description": "Connect throw this with students and teachers",
+        "primaryCta": "Shop the collection",
+        "primaryAction": "scroll-collection",
+        "secondaryCta": "View featured jacket",
+        "secondaryAction": "open-featured",
+        "image": "./uploads/connectmitraa.jpg",
+        "imageAlt": "Model wearing tan cotton canvas chore jacket and cream trousers"
+      },
+      "collection": {
+        "heading": "The new edit",
+        "subheading": "Outerwear / Tops / Bottoms",
+        "type": "commerce",
+        "actionLabel": "View details ↗",
+        "items": [
+          {
+            "id": "canvas-chore-jacket",
+            "eyebrow": "₹3,490",
+            "title": "Canvas chore jacket",
+            "description": "Sand · Structured cotton canvas",
+            "price": "₹3,490",
+            "meta": "Sand  /  M",
+            "qtyMeta": "Qty 1 · Canvas chore jacket",
+            "fullDescription": "Sand · Structured cotton canvas",
+            "image": "/src/assets/canvas-chore-jacket.png",
+            "addLabel": "Add to bag ↗",
+            "subtitle": "Canvas chore jacket / ₹3,490 · 45 min"
+          },
+          {
+            "id": "rib-crew-tee",
+            "eyebrow": "₹1,090",
+            "title": "Rib crew tee",
+            "description": "Chalk · Soft heavyweight cotton",
+            "price": "₹1,090",
+            "meta": "Chalk  /  M",
+            "qtyMeta": "Qty 1 · Rib crew tee",
+            "fullDescription": "Chalk · Soft heavyweight cotton",
+            "image": "/src/assets/rib-crew-tee.png",
+            "addLabel": "Add to bag ↗",
+            "subtitle": "Rib crew tee / ₹1,090 · 45 min"
+          },
+          {
+            "id": "field-trouser",
+            "eyebrow": "₹2,790",
+            "title": "Field trouser",
+            "description": "Olive · Relaxed straight leg",
+            "price": "₹2,790",
+            "meta": "Olive  /  32",
+            "qtyMeta": "Qty 1 · Field trouser",
+            "fullDescription": "Olive · Relaxed straight leg",
+            "image": "/src/assets/field-trouser.png",
+            "addLabel": "Add to bag ↗",
+            "subtitle": "Field trouser / ₹2,790 · 45 min"
+          }
+        ]
+      },
+      "commerceModal": {
+        "brandUpper": "FORMA SUPPLY",
+        "detailsEyebrow": "FORMA SUPPLY / PRODUCT DETAILS",
+        "bagEyebrow": "FORMA SUPPLY / DEMO CHECKOUT",
+        "orderEyebrow": "FORMA SUPPLY / ORDER PREVIEW",
+        "bagTitle": "Shopping bag",
+        "emptyTitle": "Your bag is empty",
+        "emptySubtitle": "Open a product and add it to try a single-item checkout.",
+        "continueLabel": "Continue browsing"
+      },
+      "footerLabel": "ConnectMitraa  /  CONCEPT WEBSITE",
+      "categoryShort": "EDUCATION",
+      "liveUrl": "https://connectmitraa-student.vercel.app/"
+    }
+  ],
+  "enquiries": [],
+  "presets": null,
+  "updatedAt": 1798718892458
+}

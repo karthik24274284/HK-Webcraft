@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { DEMOS } from '../data/demos';
+import seedStore from '../data/seedStore.json';
 
 const SitesContext = createContext(null);
 
@@ -265,6 +266,9 @@ function loadJSON(key, fallback) {
 function loadInitialSites() {
   const parsed = loadJSON(SITES_STORAGE_KEY, null);
   if (Array.isArray(parsed)) return renumberSites(parsed);
+  if (Array.isArray(seedStore?.sites) && seedStore.sites.length > 0) {
+    return renumberSites(seedStore.sites);
+  }
   return renumberSites(DEMOS);
 }
 
