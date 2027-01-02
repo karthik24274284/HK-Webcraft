@@ -5,6 +5,7 @@ const SitesContext = createContext(null);
 
 const SITES_STORAGE_KEY = 'fw_sites_v1';
 const ENQUIRIES_STORAGE_KEY = 'fw_enquiries_v1';
+const PRESETS_STORAGE_KEY = 'fw_presets_v1';
 const SYNC_CHANNEL_NAME = 'hk_webcraft_sync_v1';
 const STORE_API_URL = '/api/store';
 
@@ -267,14 +268,53 @@ function loadInitialSites() {
   return renumberSites(DEMOS);
 }
 
+function loadInitialPresets() {
+  const parsed = loadJSON(PRESETS_STORAGE_KEY, null);
+  if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+  return THEME_PRESETS;
+}
+
+export function buildThemePresetObject(input, basePreset = THEME_PRESETS[0]) {
+  const bg = input.bg || basePreset.theme.bg;
+  const surface = input.surface || bg;
+  const text = input.text || basePreset.theme.text;
+  const muted = input.muted || text;
+  const accent = input.accent || basePreset.theme.accent;
+  const accentText = input.accentText || basePreset.theme.accentText;
+  const headingFont = input.headingFont || basePreset.theme.headingFont;
+  const isSerif = headingFont.toLowerCase().includes('serif');
+
+  return {
+    id: input.id,
+    label: input.label?.trim() || 'Custom Theme',
+    isCustom: input.isCustom !== false,
+    previewBg: surface,
+    previewText: text,
+    theme: {
+      ...basePreset.theme,
+      bg,
+      surface,
+      text,
+      muted,
+      accent,
+      accentText,
+      headingFont,
+      headingTracking: isSerif ? '-2.2px' : '-3px',
+      btnRadius: input.btnRadius || basePreset.theme.btnRadius,
+      cardRadius: input.cardRadius || basePreset.theme.cardRadius,
+    },
+  };
+}
+
 export function SitesProvider({ children }) {
   const [sites, setSites] = useState(loadInitialSites);
   const [enquiries, setEnquiries] = useState(() => loadJSON(ENQUIRIES_STORAGE_KEY, []));
+  const [presets, setPresets] = useState(loadInitialPresets);
   const mutatingRef = useRef(false);
   const lastUpdatedAtRef = useRef(0);
   const hasApiServerRef = useRef(true);
 
-  const persistAll = (nextSites, nextEnquiries) => {
+  const persistAll = (nextSites, nextEnquiries, nextPresets) => {
     if (nextSites !== undefined) {
       try {
         localStorage.setItem(SITES_STORAGE_KEY, JSON.stringify(nextSites));
@@ -309,9 +349,27 @@ export function SitesProvider({ children }) {
       }
     }
 
+    if (nextPresets !== undefined) {
+      try {
+        localStorage.setItem(PRESETS_STORAGE_KEY, JSON.stringify(nextPresets));
+      } catch {
+        // Ignore quota errors
+      }
+      try {
+        if (typeof BroadcastChannel !== 'undefined') {
+          const channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+          channel.postMessage({ type: 'presets', payload: nextPresets });
+          channel.close();
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     const body = {};
     if (nextSites !== undefined) body.sites = nextSites;
     if (nextEnquiries !== undefined) body.enquiries = nextEnquiries;
+    if (nextPresets !== undefined) body.presets = nextPresets;
 
     if (!hasApiServerRef.current) return;
 
@@ -382,6 +440,17 @@ export function SitesProvider({ children }) {
               // ignore
             }
           }
+          if (Array.isArray(data.presets) && data.presets.length > 0) {
+            setPresets(data.presets);
+            try {
+              localStorage.setItem(
+                PRESETS_STORAGE_KEY,
+                JSON.stringify(data.presets)
+              );
+            } catch {
+              // ignore
+            }
+          }
           return;
         }
       } catch {
@@ -392,6 +461,10 @@ export function SitesProvider({ children }) {
       if (Array.isArray(parsedSites)) setSites(renumberSites(parsedSites));
       const parsedEnquiries = loadJSON(ENQUIRIES_STORAGE_KEY, null);
       if (Array.isArray(parsedEnquiries)) setEnquiries(parsedEnquiries);
+      const parsedPresets = loadJSON(PRESETS_STORAGE_KEY, null);
+      if (Array.isArray(parsedPresets) && parsedPresets.length > 0) {
+        setPresets(parsedPresets);
+      }
     };
 
     syncFromServerAndStorage();
@@ -413,6 +486,14 @@ export function SitesProvider({ children }) {
           // ignore
         }
       }
+      if (e.key === PRESETS_STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed) && parsed.length > 0) setPresets(parsed);
+        } catch {
+          // ignore
+        }
+      }
     };
 
     let channel = null;
@@ -427,6 +508,9 @@ export function SitesProvider({ children }) {
           }
           if (msg.type === 'enquiries' && Array.isArray(msg.payload)) {
             setEnquiries(msg.payload);
+          }
+          if (msg.type === 'presets' && Array.isArray(msg.payload) && msg.payload.length > 0) {
+            setPresets(msg.payload);
           }
         };
       }
@@ -484,7 +568,11 @@ export function SitesProvider({ children }) {
 
   const addSite = (input) => {
     mutatingRef.current = true;
-    const preset = THEME_PRESETS.find((p) => p.id === input.presetId) || THEME_PRESETS[0];
+    const basePreset =
+      presets.find((p) => p.id === input.presetId) || presets[0] || THEME_PRESETS[0];
+    const resolvedPreset = input.customTheme
+      ? buildThemePresetObject(input.customTheme, basePreset)
+      : basePreset;
     const slugBase =
       input.name
         .toLowerCase()
@@ -517,10 +605,10 @@ export function SitesProvider({ children }) {
         input.headlineLine1?.trim() || input.name.trim(),
         input.headlineLine2?.trim() || 'Built to grow.',
       ],
-      previewBg: preset.previewBg,
-      previewText: preset.previewText,
+      previewBg: resolvedPreset.previewBg,
+      previewText: resolvedPreset.previewText,
       previewImg: fallbackImg,
-      theme: preset.theme,
+      theme: resolvedPreset.theme,
       nav: {
         collectionLabel:
           demoType === 'salon'
@@ -553,7 +641,7 @@ export function SitesProvider({ children }) {
           input.headlineLine1?.trim() || input.name.trim(),
           input.headlineLine2?.trim() || 'Built to grow.',
         ],
-        description: input.heroDescription?.trim() || input.cardDescription.trim(),
+        description: input.heroDescription?.trim() || fallbackDesc,
         primaryCta:
           demoType === 'menu' || demoType === 'salon'
             ? 'Book now'
@@ -638,9 +726,12 @@ export function SitesProvider({ children }) {
     const next = renumberSites(
       sites.map((site) => {
         if (site.id !== siteId) return site;
-        const preset = patch.presetId
-          ? THEME_PRESETS.find((p) => p.id === patch.presetId)
+        const basePreset = patch.presetId
+          ? presets.find((p) => p.id === patch.presetId) || null
           : null;
+        const preset = patch.customTheme
+          ? buildThemePresetObject(patch.customTheme, basePreset || presets[0] || THEME_PRESETS[0])
+          : basePreset;
         const nextCat = patch.categoryShort
           ? patch.categoryShort.toUpperCase()
           : site.categoryShort;
@@ -773,7 +864,64 @@ export function SitesProvider({ children }) {
   const removeEnquiry = (id) => {
     const next = enquiries.filter((e) => e.id !== id);
     setEnquiries(next);
-    persistAll(undefined, next);
+    persistAll(undefined, next, undefined);
+  };
+
+  const addPreset = (input) => {
+    mutatingRef.current = true;
+    const slugBase =
+      (input.label || 'custom-theme')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || `preset-${Date.now()}`;
+    const id = presets.some((p) => p.id === slugBase)
+      ? `${slugBase}-${Date.now()}`
+      : slugBase;
+    const created = buildThemePresetObject({ ...input, id, isCustom: true });
+    const next = [...presets, created];
+    setPresets(next);
+    persistAll(undefined, undefined, next);
+    setTimeout(() => {
+      mutatingRef.current = false;
+    }, 300);
+    return created;
+  };
+
+  const updatePreset = (presetId, input) => {
+    mutatingRef.current = true;
+    const next = presets.map((p) =>
+      p.id === presetId
+        ? buildThemePresetObject(
+            { ...input, id: presetId, isCustom: p.isCustom !== false },
+            p
+          )
+        : p
+    );
+    setPresets(next);
+    persistAll(undefined, undefined, next);
+    setTimeout(() => {
+      mutatingRef.current = false;
+    }, 300);
+  };
+
+  const removePreset = (presetId) => {
+    if (presets.length <= 1) return;
+    mutatingRef.current = true;
+    const next = presets.filter((p) => p.id !== presetId);
+    setPresets(next);
+    persistAll(undefined, undefined, next);
+    setTimeout(() => {
+      mutatingRef.current = false;
+    }, 300);
+  };
+
+  const resetPresets = () => {
+    mutatingRef.current = true;
+    setPresets(THEME_PRESETS);
+    persistAll(undefined, undefined, THEME_PRESETS);
+    setTimeout(() => {
+      mutatingRef.current = false;
+    }, 300);
   };
 
   return (
@@ -781,6 +929,7 @@ export function SitesProvider({ children }) {
       value={{
         sites,
         enquiries,
+        presets,
         addSite,
         updateSite,
         removeSite,
@@ -788,6 +937,10 @@ export function SitesProvider({ children }) {
         resetDefaults,
         addEnquiry,
         removeEnquiry,
+        addPreset,
+        updatePreset,
+        removePreset,
+        resetPresets,
       }}
     >
       {children}

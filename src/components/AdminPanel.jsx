@@ -1,6 +1,14 @@
 import React, { useState } from 'react';
-import { Plus, ArrowLeft, ArrowUpRight, Pencil, Trash2, RotateCcw } from 'lucide-react';
-import { useSites, THEME_PRESETS, getRedirectUrl } from '../context/SitesContext';
+import {
+  Plus,
+  ArrowLeft,
+  ArrowUpRight,
+  Pencil,
+  Trash2,
+  RotateCcw,
+  Palette,
+} from 'lucide-react';
+import { useSites, getRedirectUrl } from '../context/SitesContext';
 import { DEMOS } from '../data/demos';
 import { HKLogoMark } from './BrandLogos';
 
@@ -9,6 +17,33 @@ const SAMPLE_PHOTOS = DEMOS.map((d) => ({
   label: d.name,
   src: d.previewImg,
 }));
+
+const FONT_OPTIONS = [
+  { label: 'Modern Geometric (Plus Jakarta Sans)', value: "'Plus Jakarta Sans', sans-serif" },
+  { label: 'Editorial Serif (Playfair Display)', value: "'Playfair Display', Georgia, serif" },
+  { label: 'Classic Literary (Newsreader)', value: "'Newsreader', Georgia, serif" },
+  { label: 'Clean Minimal (Inter)', value: "'Inter', sans-serif" },
+  { label: 'Bold Studio (Montserrat)', value: "'Montserrat', sans-serif" },
+];
+
+const RADIUS_OPTIONS = [
+  { label: 'Sharp Editorial (3px / 7px)', btn: '3px', card: '7px' },
+  { label: 'Balanced Modern (7px / 10px)', btn: '7px', card: '10px' },
+  { label: 'Soft Rounded (12px / 16px)', btn: '12px', card: '16px' },
+];
+
+const EMPTY_PRESET_FORM = {
+  label: '',
+  bg: '#0f1d2e',
+  surface: '#192d44',
+  text: '#ffffff',
+  muted: '#cbd5e1',
+  accent: '#48b5b0',
+  accentText: '#0f1d2e',
+  headingFont: FONT_OPTIONS[0].value,
+  btnRadius: '7px',
+  cardRadius: '10px',
+};
 
 const EMPTY_FORM = {
   name: '',
@@ -20,6 +55,13 @@ const EMPTY_FORM = {
   cardDescription: '',
   heroDescription: '',
   presetId: 'espresso',
+  useCustomTheme: false,
+  customBg: '#0f1d2e',
+  customSurface: '#192d44',
+  customText: '#ffffff',
+  customAccent: '#48b5b0',
+  customAccentText: '#0f1d2e',
+  customFont: FONT_OPTIONS[0].value,
   demoType: 'commerce',
   image: SAMPLE_PHOTOS[0].src,
   item1Title: 'Signature Offering',
@@ -37,19 +79,28 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
   const {
     sites,
     enquiries,
+    presets,
     addSite,
     updateSite,
     removeSite,
     restoreSite,
     resetDefaults,
+    addEnquiry,
     removeEnquiry,
+    addPreset,
+    updatePreset,
+    removePreset,
+    resetPresets,
   } = useSites();
 
   const [activeTab, setActiveTab] = useState('websites');
   const [editingId, setEditingId] = useState(null);
+  const [editingPresetId, setEditingPresetId] = useState(null);
   const [lastRemoved, setLastRemoved] = useState(null);
   const [formError, setFormError] = useState('');
+  const [presetError, setPresetError] = useState('');
   const [form, setForm] = useState(EMPTY_FORM);
+  const [presetForm, setPresetForm] = useState(EMPTY_PRESET_FORM);
   const [toast, setToast] = useState('');
 
   const notify = (msg) => {
@@ -90,15 +141,28 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
 
   const startAdd = () => {
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setFormError('');
+    const defaultPreset = presets[0];
+    setForm({
+      ...EMPTY_FORM,
+      presetId: defaultPreset?.id || 'espresso',
+      customBg: defaultPreset?.theme?.bg || EMPTY_FORM.customBg,
+      customSurface: defaultPreset?.theme?.surface || EMPTY_FORM.customSurface,
+      customText: defaultPreset?.theme?.text || EMPTY_FORM.customText,
+      customAccent: defaultPreset?.theme?.accent || EMPTY_FORM.customAccent,
+      customAccentText: defaultPreset?.theme?.accentText || EMPTY_FORM.customAccentText,
+      customFont: defaultPreset?.theme?.headingFont || EMPTY_FORM.customFont,
+    });
     setActiveTab('add');
   };
 
   const startEdit = (site) => {
-    const matchedPreset =
-      THEME_PRESETS.find((p) => p.previewBg === site.previewBg)?.id || 'espresso';
+    const matchedPreset = presets.find(
+      (p) => p.previewBg === site.previewBg && p.theme?.accent === site.theme?.accent
+    );
     const items = site.collection?.items || [];
     setEditingId(site.id);
+    setFormError('');
     setForm({
       name: site.name,
       categoryShort: site.categoryShort || 'BUSINESS',
@@ -108,7 +172,14 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
       headlineLine2: site.previewLines?.[1] || '',
       cardDescription: site.cardDescription,
       heroDescription: site.hero?.description || site.cardDescription,
-      presetId: matchedPreset,
+      presetId: matchedPreset?.id || presets[0]?.id || 'espresso',
+      useCustomTheme: !matchedPreset,
+      customBg: site.theme?.bg || '#0f1d2e',
+      customSurface: site.theme?.surface || site.previewBg || '#192d44',
+      customText: site.theme?.text || site.previewText || '#ffffff',
+      customAccent: site.theme?.accent || '#48b5b0',
+      customAccentText: site.theme?.accentText || '#0f1d2e',
+      customFont: site.theme?.headingFont || FONT_OPTIONS[0].value,
       demoType: site.collection?.type || 'commerce',
       image: site.previewImg,
       item1Title: items[0]?.title || EMPTY_FORM.item1Title,
@@ -143,6 +214,18 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
       form.heroDescription.trim() ||
       `Custom ${(form.categoryShort.trim() || 'business').toLowerCase()} website experience.`;
 
+    const customThemePayload = form.useCustomTheme
+      ? {
+          bg: form.customBg,
+          surface: form.customSurface,
+          text: form.customText,
+          muted: form.customText,
+          accent: form.customAccent,
+          accentText: form.customAccentText,
+          headingFont: form.customFont,
+        }
+      : undefined;
+
     if (editingId) {
       updateSite(editingId, {
         name: form.name.trim(),
@@ -154,6 +237,7 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
         cardDescription: resolvedDescription,
         heroDescription: form.heroDescription.trim() || resolvedDescription,
         presetId: form.presetId,
+        customTheme: customThemePayload,
         image: form.image,
         items: itemPayload,
       });
@@ -170,6 +254,7 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
         cardDescription: resolvedDescription,
         heroDescription: form.heroDescription.trim() || resolvedDescription,
         presetId: form.presetId,
+        customTheme: customThemePayload,
         demoType: form.demoType,
         image: form.image,
         items: itemPayload,
@@ -183,8 +268,52 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
     setActiveTab('websites');
   };
 
-  const selectedPreset =
-    THEME_PRESETS.find((p) => p.id === form.presetId) || THEME_PRESETS[0];
+  const startEditPreset = (preset) => {
+    setEditingPresetId(preset.id);
+    setPresetError('');
+    setPresetForm({
+      label: preset.label,
+      bg: preset.theme?.bg || '#0f1d2e',
+      surface: preset.theme?.surface || preset.previewBg || '#192d44',
+      text: preset.theme?.text || preset.previewText || '#ffffff',
+      muted: preset.theme?.muted || preset.previewText || '#cbd5e1',
+      accent: preset.theme?.accent || '#48b5b0',
+      accentText: preset.theme?.accentText || '#0f1d2e',
+      headingFont: preset.theme?.headingFont || FONT_OPTIONS[0].value,
+      btnRadius: preset.theme?.btnRadius || '7px',
+      cardRadius: preset.theme?.cardRadius || '10px',
+    });
+  };
+
+  const handleSavePreset = (e) => {
+    e.preventDefault();
+    if (!presetForm.label.trim()) {
+      setPresetError('Please enter a Preset Name.');
+      return;
+    }
+    setPresetError('');
+    setLastRemoved(null);
+
+    if (editingPresetId) {
+      updatePreset(editingPresetId, presetForm);
+      notify(`Updated theme preset "${presetForm.label.trim()}"`);
+    } else {
+      addPreset(presetForm);
+      notify(`Added new theme preset "${presetForm.label.trim()}"`);
+    }
+    setEditingPresetId(null);
+    setPresetForm(EMPTY_PRESET_FORM);
+  };
+
+  const baseSelectedPreset =
+    presets.find((p) => p.id === form.presetId) || presets[0];
+
+  const livePreviewBg = form.useCustomTheme
+    ? form.customSurface
+    : baseSelectedPreset?.previewBg || '#34261e';
+  const livePreviewText = form.useCustomTheme
+    ? form.customText
+    : baseSelectedPreset?.previewText || '#fae4c4';
 
   return (
     <div className="admin-shell">
@@ -216,22 +345,50 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
       <main className="admin-main">
         <div className="pro-container">
           <div className="admin-stats-grid">
-            <div className="admin-stat-card">
+            <button
+              type="button"
+              className={`admin-stat-card admin-stat-card--btn ${
+                activeTab === 'websites' ? 'is-active' : ''
+              }`}
+              onClick={() => setActiveTab('websites')}
+            >
               <span className="admin-stat-label mono">PUBLISHED WEBSITES</span>
               <span className="admin-stat-val">{String(sites.length).padStart(2, '0')}</span>
-            </div>
-            <div className="admin-stat-card">
+            </button>
+            <button
+              type="button"
+              className={`admin-stat-card admin-stat-card--btn ${
+                activeTab === 'enquiries' ? 'is-active' : ''
+              }`}
+              onClick={() => setActiveTab('enquiries')}
+            >
               <span className="admin-stat-label mono">CLIENT ENQUIRIES</span>
               <span className="admin-stat-val">{String(enquiries.length).padStart(2, '0')}</span>
-            </div>
-            <div className="admin-stat-card">
-              <span className="admin-stat-label mono">THEME PRESETS</span>
-              <span className="admin-stat-val">{String(THEME_PRESETS.length).padStart(2, '0')}</span>
-            </div>
+            </button>
+            <button
+              type="button"
+              className={`admin-stat-card admin-stat-card--btn ${
+                activeTab === 'presets' ? 'is-active' : ''
+              }`}
+              onClick={() => setActiveTab('presets')}
+            >
+              <span className="admin-stat-label mono">THEME PRESETS · CUSTOMIZE</span>
+              <span className="admin-stat-val">{String(presets.length).padStart(2, '0')}</span>
+            </button>
           </div>
 
           {toast && (
-            <div className="admin-toast" role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+            <div
+              className="admin-toast"
+              role="status"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px',
+                flexWrap: 'wrap',
+              }}
+            >
               <span>{toast}</span>
               <div className="admin-header-actions">
                 {lastRemoved && (
@@ -276,6 +433,13 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
               </button>
               <button
                 type="button"
+                className={`pro-filter-btn ${activeTab === 'presets' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('presets')}
+              >
+                Theme Presets ({presets.length})
+              </button>
+              <button
+                type="button"
                 className={`pro-filter-btn ${activeTab === 'enquiries' ? 'is-active' : ''}`}
                 onClick={() => setActiveTab('enquiries')}
               >
@@ -295,6 +459,23 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
               >
                 <RotateCcw size={14} />
                 <span>Restore Defaults</span>
+              </button>
+            )}
+
+            {activeTab === 'presets' && (
+              <button
+                type="button"
+                className="pro-btn-secondary"
+                onClick={() => {
+                  resetPresets();
+                  setEditingPresetId(null);
+                  setPresetForm(EMPTY_PRESET_FORM);
+                  setLastRemoved(null);
+                  notify('Restored default 6 theme presets');
+                }}
+              >
+                <RotateCcw size={14} />
+                <span>Restore Default Themes</span>
               </button>
             )}
           </div>
@@ -485,7 +666,7 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                         value={form.presetId}
                         onChange={(e) => setForm({ ...form, presetId: e.target.value })}
                       >
-                        {THEME_PRESETS.map((p) => (
+                        {presets.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.label}
                           </option>
@@ -542,21 +723,135 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                 </label>
 
                 {!editingId && (
-                  <label className="pro-field">
-                    <span className="pro-label">Theme Palette</span>
+                  <div className="pro-field">
+                    <div className="admin-theme-head">
+                      <span className="pro-label">Theme Palette</span>
+                      <button
+                        type="button"
+                        className="admin-inline-link mono"
+                        onClick={() => setActiveTab('presets')}
+                      >
+                        + Manage / Add Presets
+                      </button>
+                    </div>
                     <select
                       className="pro-input"
                       value={form.presetId}
                       onChange={(e) => setForm({ ...form, presetId: e.target.value })}
                     >
-                      {THEME_PRESETS.map((p) => (
+                      {presets.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.label}
                         </option>
                       ))}
                     </select>
-                  </label>
+                  </div>
                 )}
+
+                <div className="admin-custom-theme-box">
+                  <label className="admin-toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={form.useCustomTheme}
+                      onChange={(e) =>
+                        setForm({ ...form, useCustomTheme: e.target.checked })
+                      }
+                    />
+                    <Palette size={15} />
+                    <span>Customize colors &amp; font for this website</span>
+                  </label>
+
+                  {form.useCustomTheme && (
+                    <div className="admin-color-grid">
+                      <label className="admin-color-field">
+                        <span>Page Background</span>
+                        <div>
+                          <input
+                            type="color"
+                            value={form.customBg}
+                            onChange={(e) =>
+                              setForm({ ...form, customBg: e.target.value })
+                            }
+                          />
+                          <code className="mono">{form.customBg}</code>
+                        </div>
+                      </label>
+
+                      <label className="admin-color-field">
+                        <span>Card Surface</span>
+                        <div>
+                          <input
+                            type="color"
+                            value={form.customSurface}
+                            onChange={(e) =>
+                              setForm({ ...form, customSurface: e.target.value })
+                            }
+                          />
+                          <code className="mono">{form.customSurface}</code>
+                        </div>
+                      </label>
+
+                      <label className="admin-color-field">
+                        <span>Text Color</span>
+                        <div>
+                          <input
+                            type="color"
+                            value={form.customText}
+                            onChange={(e) =>
+                              setForm({ ...form, customText: e.target.value })
+                            }
+                          />
+                          <code className="mono">{form.customText}</code>
+                        </div>
+                      </label>
+
+                      <label className="admin-color-field">
+                        <span>Button Accent</span>
+                        <div>
+                          <input
+                            type="color"
+                            value={form.customAccent}
+                            onChange={(e) =>
+                              setForm({ ...form, customAccent: e.target.value })
+                            }
+                          />
+                          <code className="mono">{form.customAccent}</code>
+                        </div>
+                      </label>
+
+                      <label className="admin-color-field">
+                        <span>Button Text</span>
+                        <div>
+                          <input
+                            type="color"
+                            value={form.customAccentText}
+                            onChange={(e) =>
+                              setForm({ ...form, customAccentText: e.target.value })
+                            }
+                          />
+                          <code className="mono">{form.customAccentText}</code>
+                        </div>
+                      </label>
+
+                      <label className="pro-field">
+                        <span className="pro-label">Heading Font</span>
+                        <select
+                          className="pro-input"
+                          value={form.customFont}
+                          onChange={(e) =>
+                            setForm({ ...form, customFont: e.target.value })
+                          }
+                        >
+                          {FONT_OPTIONS.map((f) => (
+                            <option key={f.value} value={f.value}>
+                              {f.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  )}
+                </div>
 
                 <div className="pro-field">
                   <span className="pro-label">Preview Image (Preset, URL, or Upload)</span>
@@ -669,7 +964,7 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                 <div className="pro-project-card">
                   <div
                     className="pro-preview-box"
-                    style={{ backgroundColor: selectedPreset.previewBg }}
+                    style={{ backgroundColor: livePreviewBg }}
                   >
                     <div className="pro-preview-bar mono">
                       <span className="pro-preview-dots" aria-hidden="true">
@@ -686,10 +981,17 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                     <div className="pro-preview-inner">
                       <div
                         className="pro-preview-copy"
-                        style={{ color: selectedPreset.previewText }}
+                        style={{ color: livePreviewText }}
                       >
                         <span className="pro-preview-brand">{form.name || 'Your Website'}</span>
-                        <p className="pro-preview-headline">
+                        <p
+                          className="pro-preview-headline"
+                          style={{
+                            fontFamily: form.useCustomTheme
+                              ? form.customFont
+                              : baseSelectedPreset?.theme?.headingFont,
+                          }}
+                        >
                           {form.headlineLine1 || form.name || 'Clean design.'}
                           <br />
                           {form.headlineLine2 || 'Built to grow.'}
@@ -712,6 +1014,282 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                   </div>
                 </div>
               </aside>
+            </section>
+          )}
+
+          {activeTab === 'presets' && (
+            <section className="admin-presets-layout">
+              <div className="admin-presets-list-wrap">
+                <div className="admin-presets-grid">
+                  {presets.map((preset) => (
+                    <article key={preset.id} className="admin-preset-card">
+                      <div
+                        className="admin-preset-banner"
+                        style={{
+                          backgroundColor: preset.theme?.bg || preset.previewBg,
+                          color: preset.theme?.text || preset.previewText,
+                        }}
+                      >
+                        <div className="admin-preset-swatches">
+                          <span style={{ backgroundColor: preset.theme?.bg }} title="Background" />
+                          <span style={{ backgroundColor: preset.theme?.surface }} title="Surface" />
+                          <span style={{ backgroundColor: preset.theme?.accent }} title="Accent" />
+                        </div>
+                        <p
+                          className="admin-preset-sample"
+                          style={{ fontFamily: preset.theme?.headingFont }}
+                        >
+                          Design Studio
+                        </p>
+                        <span
+                          className="admin-preset-sample-btn"
+                          style={{
+                            backgroundColor: preset.theme?.accent,
+                            color: preset.theme?.accentText,
+                            borderRadius: preset.theme?.btnRadius || '6px',
+                          }}
+                        >
+                          Explore ↗
+                        </span>
+                      </div>
+
+                      <div className="admin-preset-body">
+                        <strong>{preset.label}</strong>
+                        <span className="mono admin-preset-meta">
+                          {preset.theme?.bg} · {preset.theme?.accent}
+                        </span>
+                        <div className="admin-card-actions">
+                          <button
+                            type="button"
+                            className="pro-btn-secondary admin-btn-sm"
+                            onClick={() => startEditPreset(preset)}
+                          >
+                            <Pencil size={13} />
+                            <span>Customize</span>
+                          </button>
+                          {presets.length > 1 && (
+                            <button
+                              type="button"
+                              className="admin-danger-soft admin-btn-sm"
+                              onClick={() => {
+                                removePreset(preset.id);
+                                if (editingPresetId === preset.id) {
+                                  setEditingPresetId(null);
+                                  setPresetForm(EMPTY_PRESET_FORM);
+                                }
+                                notify(`Removed theme preset "${preset.label}"`);
+                              }}
+                            >
+                              <Trash2 size={13} />
+                              <span>Remove</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+
+              <form className="pro-form-card" onSubmit={handleSavePreset} noValidate>
+                <h2 className="admin-form-heading">
+                  {editingPresetId ? 'Customize Theme Preset' : 'Create New Theme Preset'}
+                </h2>
+                {presetError && (
+                  <div className="admin-danger-soft" style={{ padding: '10px 14px' }}>
+                    {presetError}
+                  </div>
+                )}
+
+                <div
+                  className="admin-preset-banner admin-preset-banner--preview"
+                  style={{
+                    backgroundColor: presetForm.bg,
+                    color: presetForm.text,
+                    borderRadius: presetForm.cardRadius,
+                  }}
+                >
+                  <div
+                    className="admin-preset-surface-pill"
+                    style={{
+                      backgroundColor: presetForm.surface,
+                      color: presetForm.muted,
+                    }}
+                  >
+                    LIVE THEME PREVIEW
+                  </div>
+                  <p
+                    className="admin-preset-sample"
+                    style={{ fontFamily: presetForm.headingFont, fontSize: '24px' }}
+                  >
+                    {presetForm.label || 'Your Custom Brand'}
+                  </p>
+                  <span
+                    className="admin-preset-sample-btn"
+                    style={{
+                      backgroundColor: presetForm.accent,
+                      color: presetForm.accentText,
+                      borderRadius: presetForm.btnRadius,
+                    }}
+                  >
+                    Primary Button ↗
+                  </span>
+                </div>
+
+                <label className="pro-field">
+                  <span className="pro-label">Preset Name *</span>
+                  <input
+                    type="text"
+                    className="pro-input"
+                    placeholder="e.g. Midnight Emerald (Luxury)"
+                    value={presetForm.label}
+                    onChange={(e) =>
+                      setPresetForm({ ...presetForm, label: e.target.value })
+                    }
+                  />
+                </label>
+
+                <div className="admin-color-grid">
+                  <label className="admin-color-field">
+                    <span>Background</span>
+                    <div>
+                      <input
+                        type="color"
+                        value={presetForm.bg}
+                        onChange={(e) =>
+                          setPresetForm({ ...presetForm, bg: e.target.value })
+                        }
+                      />
+                      <code className="mono">{presetForm.bg}</code>
+                    </div>
+                  </label>
+
+                  <label className="admin-color-field">
+                    <span>Card Surface</span>
+                    <div>
+                      <input
+                        type="color"
+                        value={presetForm.surface}
+                        onChange={(e) =>
+                          setPresetForm({ ...presetForm, surface: e.target.value })
+                        }
+                      />
+                      <code className="mono">{presetForm.surface}</code>
+                    </div>
+                  </label>
+
+                  <label className="admin-color-field">
+                    <span>Heading Text</span>
+                    <div>
+                      <input
+                        type="color"
+                        value={presetForm.text}
+                        onChange={(e) =>
+                          setPresetForm({ ...presetForm, text: e.target.value })
+                        }
+                      />
+                      <code className="mono">{presetForm.text}</code>
+                    </div>
+                  </label>
+
+                  <label className="admin-color-field">
+                    <span>Body Muted</span>
+                    <div>
+                      <input
+                        type="color"
+                        value={presetForm.muted}
+                        onChange={(e) =>
+                          setPresetForm({ ...presetForm, muted: e.target.value })
+                        }
+                      />
+                      <code className="mono">{presetForm.muted}</code>
+                    </div>
+                  </label>
+
+                  <label className="admin-color-field">
+                    <span>Button Accent</span>
+                    <div>
+                      <input
+                        type="color"
+                        value={presetForm.accent}
+                        onChange={(e) =>
+                          setPresetForm({ ...presetForm, accent: e.target.value })
+                        }
+                      />
+                      <code className="mono">{presetForm.accent}</code>
+                    </div>
+                  </label>
+
+                  <label className="admin-color-field">
+                    <span>Button Text</span>
+                    <div>
+                      <input
+                        type="color"
+                        value={presetForm.accentText}
+                        onChange={(e) =>
+                          setPresetForm({ ...presetForm, accentText: e.target.value })
+                        }
+                      />
+                      <code className="mono">{presetForm.accentText}</code>
+                    </div>
+                  </label>
+                </div>
+
+                <div className="pro-form-row">
+                  <label className="pro-field">
+                    <span className="pro-label">Heading Font</span>
+                    <select
+                      className="pro-input"
+                      value={presetForm.headingFont}
+                      onChange={(e) =>
+                        setPresetForm({ ...presetForm, headingFont: e.target.value })
+                      }
+                    >
+                      {FONT_OPTIONS.map((f) => (
+                        <option key={f.value} value={f.value}>
+                          {f.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="pro-field">
+                    <span className="pro-label">Corner Style</span>
+                    <select
+                      className="pro-input"
+                      value={`${presetForm.btnRadius}|${presetForm.cardRadius}`}
+                      onChange={(e) => {
+                        const [btnRadius, cardRadius] = e.target.value.split('|');
+                        setPresetForm({ ...presetForm, btnRadius, cardRadius });
+                      }}
+                    >
+                      {RADIUS_OPTIONS.map((r) => (
+                        <option key={r.label} value={`${r.btn}|${r.card}`}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="admin-header-actions">
+                  <button type="submit" className="pro-btn-primary">
+                    {editingPresetId ? 'Save Preset Changes' : '+ Add Theme Preset'}
+                  </button>
+                  {editingPresetId && (
+                    <button
+                      type="button"
+                      className="pro-btn-secondary"
+                      onClick={() => {
+                        setEditingPresetId(null);
+                        setPresetForm(EMPTY_PRESET_FORM);
+                      }}
+                    >
+                      Cancel Edit
+                    </button>
+                  )}
+                </div>
+              </form>
             </section>
           )}
 

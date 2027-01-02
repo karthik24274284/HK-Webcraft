@@ -11,17 +11,18 @@ const STORE_FILE = path.join(DATA_DIR, 'studio-data.json');
 function readStoreFile() {
   try {
     if (!fs.existsSync(STORE_FILE)) {
-      return { sites: null, enquiries: [], updatedAt: 0 };
+      return { sites: null, enquiries: [], presets: null, updatedAt: 0 };
     }
     const raw = fs.readFileSync(STORE_FILE, 'utf-8');
     const parsed = JSON.parse(raw);
     return {
       sites: Array.isArray(parsed.sites) ? parsed.sites : null,
       enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
+      presets: Array.isArray(parsed.presets) ? parsed.presets : null,
       updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
     };
   } catch {
-    return { sites: null, enquiries: [], updatedAt: 0 };
+    return { sites: null, enquiries: [], presets: null, updatedAt: 0 };
   }
 }
 
@@ -51,6 +52,7 @@ function attachStoreMiddleware(middlewares) {
             sites: incoming.sites !== undefined ? incoming.sites : current.sites,
             enquiries:
               incoming.enquiries !== undefined ? incoming.enquiries : current.enquiries,
+            presets: incoming.presets !== undefined ? incoming.presets : current.presets,
             updatedAt: Date.now(),
           };
           writeStoreFile(nextData);
