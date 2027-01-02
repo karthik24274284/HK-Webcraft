@@ -650,23 +650,22 @@ export default function PortfolioPage({ onOpenDemo }) {
                   <ArrowUpRight size={15} className="ed-channel-arrow" />
                 </button>
 
-                <button
-                  type="button"
+                <a
+                  href="mailto:hkwebcraft.app@gmail.com?subject=Project%20Enquiry%20-%20HK%20Webcraft"
                   className="ed-channel-btn"
-                  onClick={() => setOverlay('email')}
                 >
                   <Mail size={17} />
                   <div>
                     <strong>Direct Email</strong>
-                    <span>Send detailed project notes</span>
+                    <span>hkwebcraft.app@gmail.com</span>
                   </div>
                   <ArrowUpRight size={15} className="ed-channel-arrow" />
-                </button>
+                </a>
               </div>
 
               <p className="ed-contact-note">
-                Contact numbers and studio email links will be connected upon
-                production launch.
+                Email enquiries go directly to hkwebcraft.app@gmail.com. WhatsApp
+                link will be connected soon.
               </p>
             </div>
 

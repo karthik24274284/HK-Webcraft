@@ -1695,6 +1695,7 @@ img {
   align-items: center;
   gap: 14px;
   text-align: left;
+  text-decoration: none;
   color: var(--navy);
   transition: border-color 0.16s ease, transform 0.16s ease;
 }
