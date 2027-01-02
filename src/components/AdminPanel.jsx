@@ -45,6 +45,20 @@ const EMPTY_PRESET_FORM = {
   cardRadius: '10px',
 };
 
+const BASE_CATEGORIES = [
+  'RESTAURANT',
+  'CLOTHING STORE',
+  'SUPERMARKET',
+  'BEAUTY SALON',
+  'REAL ESTATE',
+  'ELECTRONICS STORE',
+  'CAFE',
+  'GYM & FITNESS',
+  'CLINIC',
+  'PORTFOLIO',
+  'AGENCY',
+];
+
 const EMPTY_FORM = {
   name: '',
   categoryShort: 'CAFE',
@@ -56,6 +70,8 @@ const EMPTY_FORM = {
   heroDescription: '',
   presetId: 'espresso',
   useCustomTheme: false,
+  customPresetName: '',
+  saveNewPreset: true,
   customBg: '#0f1d2e',
   customSurface: '#192d44',
   customText: '#ffffff',
@@ -172,8 +188,10 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
       headlineLine2: site.previewLines?.[1] || '',
       cardDescription: site.cardDescription,
       heroDescription: site.hero?.description || site.cardDescription,
-      presetId: matchedPreset?.id || presets[0]?.id || 'espresso',
+      presetId: matchedPreset?.id || '__custom__',
       useCustomTheme: !matchedPreset,
+      customPresetName: '',
+      saveNewPreset: false,
       customBg: site.theme?.bg || '#0f1d2e',
       customSurface: site.theme?.surface || site.previewBg || '#192d44',
       customText: site.theme?.text || site.previewText || '#ffffff',
@@ -226,6 +244,18 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
         }
       : undefined;
 
+    let finalPresetId = form.presetId;
+    let finalCustomTheme = customThemePayload;
+
+    if (form.useCustomTheme && form.saveNewPreset && form.customPresetName.trim()) {
+      const createdPreset = addPreset({
+        label: form.customPresetName.trim(),
+        ...customThemePayload,
+      });
+      finalPresetId = createdPreset.id;
+      finalCustomTheme = undefined;
+    }
+
     if (editingId) {
       updateSite(editingId, {
         name: form.name.trim(),
@@ -236,8 +266,8 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
         headlineLine2: form.headlineLine2.trim() || 'Built to grow.',
         cardDescription: resolvedDescription,
         heroDescription: form.heroDescription.trim() || resolvedDescription,
-        presetId: form.presetId,
-        customTheme: customThemePayload,
+        presetId: finalPresetId === '__custom__' ? presets[0]?.id : finalPresetId,
+        customTheme: finalCustomTheme,
         image: form.image,
         items: itemPayload,
       });
@@ -253,8 +283,8 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
         headlineLine2: form.headlineLine2.trim() || 'Built to grow.',
         cardDescription: resolvedDescription,
         heroDescription: form.heroDescription.trim() || resolvedDescription,
-        presetId: form.presetId,
-        customTheme: customThemePayload,
+        presetId: finalPresetId === '__custom__' ? presets[0]?.id : finalPresetId,
+        customTheme: finalCustomTheme,
         demoType: form.demoType,
         image: form.image,
         items: itemPayload,
@@ -612,12 +642,23 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                     <span className="pro-label">Category *</span>
                     <input
                       type="text"
+                      list="admin-category-suggestions"
                       className="pro-input"
-                      placeholder="e.g. COFFEE ROASTERY"
+                      placeholder="e.g. COFFEE ROASTERY or select/type new"
                       value={form.categoryShort}
                       onChange={(e) => setForm({ ...form, categoryShort: e.target.value })}
                       required
                     />
+                    <datalist id="admin-category-suggestions">
+                      {Array.from(
+                        new Set([
+                          ...BASE_CATEGORIES,
+                          ...sites.map((s) => (s.categoryShort || '').toUpperCase()).filter(Boolean),
+                        ])
+                      ).map((cat) => (
+                        <option key={cat} value={cat} />
+                      ))}
+                    </datalist>
                   </label>
                 </div>
 
@@ -663,14 +704,40 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                       <span className="pro-label">Theme Palette</span>
                       <select
                         className="pro-input"
-                        value={form.presetId}
-                        onChange={(e) => setForm({ ...form, presetId: e.target.value })}
+                        value={form.useCustomTheme ? '__custom__' : form.presetId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '__custom__') {
+                            setForm({
+                              ...form,
+                              presetId: '__custom__',
+                              useCustomTheme: true,
+                              saveNewPreset: true,
+                            });
+                          } else {
+                            const picked = presets.find((p) => p.id === val);
+                            setForm({
+                              ...form,
+                              presetId: val,
+                              useCustomTheme: false,
+                              customBg: picked?.theme?.bg || form.customBg,
+                              customSurface: picked?.theme?.surface || form.customSurface,
+                              customText: picked?.theme?.text || form.customText,
+                              customAccent: picked?.theme?.accent || form.customAccent,
+                              customAccentText: picked?.theme?.accentText || form.customAccentText,
+                              customFont: picked?.theme?.headingFont || form.customFont,
+                            });
+                          }
+                        }}
                       >
                         {presets.map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.label}
                           </option>
                         ))}
+                        <option value="__custom__">
+                          + Customize / Add New Category Theme...
+                        </option>
                       </select>
                     </label>
                   )}
@@ -731,19 +798,45 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                         className="admin-inline-link mono"
                         onClick={() => setActiveTab('presets')}
                       >
-                        + Manage / Add Presets
+                        Manage All Presets
                       </button>
                     </div>
                     <select
                       className="pro-input"
-                      value={form.presetId}
-                      onChange={(e) => setForm({ ...form, presetId: e.target.value })}
+                      value={form.useCustomTheme ? '__custom__' : form.presetId}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__custom__') {
+                          setForm({
+                            ...form,
+                            presetId: '__custom__',
+                            useCustomTheme: true,
+                            saveNewPreset: true,
+                          });
+                        } else {
+                          const picked = presets.find((p) => p.id === val);
+                          setForm({
+                            ...form,
+                            presetId: val,
+                            useCustomTheme: false,
+                            customBg: picked?.theme?.bg || form.customBg,
+                            customSurface: picked?.theme?.surface || form.customSurface,
+                            customText: picked?.theme?.text || form.customText,
+                            customAccent: picked?.theme?.accent || form.customAccent,
+                            customAccentText: picked?.theme?.accentText || form.customAccentText,
+                            customFont: picked?.theme?.headingFont || form.customFont,
+                          });
+                        }
+                      }}
                     >
                       {presets.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.label}
                         </option>
                       ))}
+                      <option value="__custom__">
+                        + Customize / Add New Category Theme...
+                      </option>
                     </select>
                   </div>
                 )}
@@ -754,15 +847,45 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                       type="checkbox"
                       checked={form.useCustomTheme}
                       onChange={(e) =>
-                        setForm({ ...form, useCustomTheme: e.target.checked })
+                        setForm({
+                          ...form,
+                          useCustomTheme: e.target.checked,
+                          presetId: e.target.checked ? '__custom__' : (presets[0]?.id || 'espresso'),
+                        })
                       }
                     />
                     <Palette size={15} />
-                    <span>Customize colors &amp; font for this website</span>
+                    <span>Customize colors &amp; add new category theme</span>
                   </label>
 
                   {form.useCustomTheme && (
-                    <div className="admin-color-grid">
+                    <>
+                      <div className="pro-form-row">
+                        <label className="pro-field">
+                          <span className="pro-label">New Theme / Category Name</span>
+                          <input
+                            type="text"
+                            className="pro-input"
+                            placeholder="e.g. Emerald Pulse (Gym)"
+                            value={form.customPresetName}
+                            onChange={(e) =>
+                              setForm({ ...form, customPresetName: e.target.value })
+                            }
+                          />
+                        </label>
+                        <label className="admin-toggle-row" style={{ alignSelf: 'end', paddingBottom: '10px' }}>
+                          <input
+                            type="checkbox"
+                            checked={form.saveNewPreset}
+                            onChange={(e) =>
+                              setForm({ ...form, saveNewPreset: e.target.checked })
+                            }
+                          />
+                          <span>Save to Theme Palette dropdown</span>
+                        </label>
+                      </div>
+
+                      <div className="admin-color-grid">
                       <label className="admin-color-field">
                         <span>Page Background</span>
                         <div>
@@ -850,6 +973,7 @@ export default function AdminPanel({ onBackToPortfolio, onOpenDemo }) {
                         </select>
                       </label>
                     </div>
+                    </>
                   )}
                 </div>
 

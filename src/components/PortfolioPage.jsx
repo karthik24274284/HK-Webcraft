@@ -24,12 +24,22 @@ import ProcessAndFaqSection from './ProcessAndFaqSection';
 
 const SERVICE_ICONS = [Globe, ShoppingBag, Utensils, Layers, Cpu];
 
-const PROJECT_FILTERS = [
-  { id: 'all', label: 'All Projects' },
-  { id: 'commerce', label: 'E-Commerce' },
-  { id: 'booking', label: 'Hospitality & Salon' },
-  { id: 'realestate', label: 'Real Estate' },
-];
+const DEFAULT_CATEGORY_SET = new Set([
+  'RESTAURANT',
+  'CLOTHING STORE',
+  'SUPERMARKET',
+  'BEAUTY SALON',
+  'REAL ESTATE',
+  'ELECTRONICS STORE',
+]);
+
+function formatCategoryLabel(raw) {
+  return raw
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+    .join(' ');
+}
 
 const SCOPE_OPTIONS = [
   'Business Website',
@@ -68,8 +78,32 @@ export default function PortfolioPage({ onOpenDemo }) {
     business: '',
   });
 
+  const projectFilters = useMemo(() => {
+    const base = [
+      { id: 'all', label: 'All Projects' },
+      { id: 'commerce', label: 'E-Commerce' },
+      { id: 'booking', label: 'Hospitality & Salon' },
+      { id: 'realestate', label: 'Real Estate' },
+    ];
+    const seen = new Set();
+    sites.forEach((site) => {
+      const cat = (site.categoryShort || '').trim().toUpperCase();
+      if (cat && !DEFAULT_CATEGORY_SET.has(cat) && !seen.has(cat)) {
+        seen.add(cat);
+        base.push({ id: `cat:${cat}`, label: formatCategoryLabel(cat) });
+      }
+    });
+    return base;
+  }, [sites]);
+
   const filteredSites = useMemo(() => {
     if (activeFilter === 'all') return sites;
+    if (activeFilter.startsWith('cat:')) {
+      const targetCat = activeFilter.slice(4);
+      return sites.filter(
+        (site) => (site.categoryShort || '').trim().toUpperCase() === targetCat
+      );
+    }
     return sites.filter((site) => {
       const type = site.collection?.type;
       if (activeFilter === 'commerce') return type === 'commerce';
@@ -334,7 +368,7 @@ export default function PortfolioPage({ onOpenDemo }) {
           </div>
 
           <div className="ed-filter-bar" role="tablist" aria-label="Filter projects by industry">
-            {PROJECT_FILTERS.map((filter) => (
+            {projectFilters.map((filter) => (
               <button
                 key={filter.id}
                 type="button"
